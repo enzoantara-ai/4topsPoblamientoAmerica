@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz: Poblamiento de América</title>
+<style>
+  :root{
+    --pink:#C2185B;
+    --pink-dark:#880E4F;
+    --pink-light:#FCE4EC;
+    --blue:#1565C0;
+    --green:#2E7D32;
+    --orange:#EF6C00;
+    --purple:#6A1B9A;
+    --bg:#FFF3F7;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; font-family:'Segoe UI', Verdana, Arial, sans-serif;
+    background: linear-gradient(160deg, #FFF3F7 0%, #E3F2FD 100%);
+    min-height:100vh; display:flex; align-items:center; justify-content:center;
+    padding:20px;
+    color:#333;
+  }
+  .card{
+    background:#fff; max-width:640px; width:100%;
+    border-radius:24px; box-shadow:0 12px 40px rgba(194,24,91,0.18);
+    padding:32px; position:relative; overflow:hidden;
+  }
+  .card::before{
+    content:""; position:absolute; top:-60px; right:-60px;
+    width:160px; height:160px; border-radius:50%;
+    background:var(--pink-light); z-index:0;
+  }
+  .content{position:relative; z-index:1;}
+  h1{
+    color:var(--pink-dark); text-align:center; font-size:1.5rem; margin:0 0 4px;
+  }
+  .subtitle{ text-align:center; color:#777; font-size:0.95rem; margin-bottom:22px;}
+  #screen-start{text-align:center;}
+  .map-emoji{font-size:3.2rem; margin:6px 0 14px;}
+  .best-score{
+    background:var(--pink-light); border-radius:14px; padding:10px 16px;
+    color:var(--pink-dark); font-weight:bold; display:inline-block; margin-bottom:18px;
+    font-size:0.95rem;
+  }
+  button{
+    font-family:inherit; cursor:pointer; border:none;
+  }
+  .btn-primary{
+    background:var(--pink); color:#fff; font-size:1.05rem; font-weight:bold;
+    padding:14px 32px; border-radius:30px; box-shadow:0 6px 16px rgba(194,24,91,0.35);
+    transition:transform .15s;
+  }
+  .btn-primary:hover{ transform:translateY(-2px); }
+
+  #progress-wrap{
+    background:#eee; border-radius:20px; height:10px; margin-bottom:20px; overflow:hidden;
+  }
+  #progress-bar{
+    background:linear-gradient(90deg, var(--pink), var(--purple));
+    height:100%; width:0%; transition:width .35s ease;
+  }
+  #q-counter{ text-align:right; font-size:0.85rem; color:#888; margin-bottom:6px;}
+  #question-text{
+    font-size:1.15rem; font-weight:bold; color:#333; margin-bottom:20px; line-height:1.4;
+  }
+  .option{
+    display:block; width:100%; text-align:left; background:#F7F7F9;
+    border:2px solid #E4E4E8; border-radius:14px; padding:13px 16px;
+    margin-bottom:12px; font-size:1rem; color:#333; transition:.15s;
+  }
+  .option:hover:not(:disabled){ border-color:var(--pink); background:var(--pink-light); }
+  .option.correct{ background:#E8F5E9; border-color:var(--green); color:var(--green); font-weight:bold; }
+  .option.incorrect{ background:#FFEBEE; border-color:#C62828; color:#C62828; font-weight:bold; }
+  .option:disabled{ cursor:default; opacity:0.85; }
+
+  #feedback{ min-height:26px; font-weight:bold; margin-bottom:10px; font-size:0.98rem;}
+  #feedback.ok{ color:var(--green);}
+  #feedback.bad{ color:#C62828;}
+
+  .nav-row{ display:flex; justify-content:flex-end; margin-top:6px;}
+  #next-btn{
+    background:var(--blue); color:#fff; padding:11px 26px; border-radius:24px;
+    font-weight:bold; font-size:0.98rem; display:none;
+  }
+
+  #screen-result{ text-align:center; }
+  #result-emoji{ font-size:3.4rem; margin-bottom:6px;}
+  #result-score{ font-size:2.1rem; font-weight:bold; color:var(--pink-dark); margin-bottom:4px;}
+  #result-msg{ color:#555; margin-bottom:6px; font-size:1.02rem;}
+  #new-best{ color:var(--green); font-weight:bold; margin-bottom:18px; min-height:20px;}
+  .result-buttons{ display:flex; gap:12px; justify-content:center; flex-wrap:wrap;}
+  .btn-secondary{
+    background:#fff; color:var(--pink); border:2px solid var(--pink);
+    padding:12px 26px; border-radius:26px; font-weight:bold; font-size:1rem;
+  }
+
+  .hidden{ display:none !important; }
+  footer{ text-align:center; color:#aaa; font-size:0.75rem; margin-top:18px;}
+</style>
+</head>
+<body>
+
+<div class="card">
+  <div class="content">
+
+    <!-- Pantalla de inicio -->
+    <div id="screen-start">
+      <h1>🌎 Poblamiento de América</h1>
+      <p class="subtitle">Personal Social · 4to de Primaria</p>
+      <div class="map-emoji">🧭🗺️</div>
+      <p>¿Cuánto sabes sobre las teorías del poblamiento de América? ¡Responde las 10 preguntas y descúbrelo!</p>
+      <div id="best-score-box" class="best-score hidden"></div><br>
+      <button class="btn-primary" onclick="startQuiz()">Comenzar el juego</button>
+    </div>
+
+    <!-- Pantalla de preguntas -->
+    <div id="screen-quiz" class="hidden">
+      <div id="progress-wrap"><div id="progress-bar"></div></div>
+      <div id="q-counter"></div>
+      <div id="question-text"></div>
+      <div id="options-container"></div>
+      <div id="feedback"></div>
+      <div class="nav-row">
+        <button id="next-btn" onclick="nextQuestion()">Siguiente ➜</button>
+      </div>
+    </div>
+
+    <!-- Pantalla de resultados -->
+    <div id="screen-result" class="hidden">
+      <div id="result-emoji"></div>
+      <div id="result-score"></div>
+      <div id="result-msg"></div>
+      <div id="new-best"></div>
+      <div class="result-buttons">
+        <button class="btn-primary" onclick="startQuiz()">Jugar de nuevo</button>
+      </div>
+    </div>
+
+    <footer>Wise House School · Personal Social · Poblamiento de América</footer>
+  </div>
+</div>
+
+<script>
+// ---------- Banco de preguntas ----------
+const QUESTIONS = [
+  {
+    q: "¿Cómo llegaron los primeros pobladores a América según la teoría más aceptada?",
+    options: ["Caminando por el Estrecho de Bering", "En barcos desde Europa", "Volando desde África", "Nacieron directamente en América"],
+    correct: 0
+  },
+  {
+    q: "¿Quién es el autor de la Teoría Asiática, la más aceptada sobre el poblamiento de América?",
+    options: ["Paul Rivet", "Florentino Ameghino", "Alex Hrdlička", "Antonio Méndez Correa"],
+    correct: 2
+  },
+  {
+    q: "¿Qué teoría plantea que hubo varios orígenes: asiático, australiano y melanesio?",
+    options: ["Teoría Autoctonista", "Teoría Oceánica", "Teoría Asiática", "Teoría Australiana"],
+    correct: 1
+  },
+  {
+    q: "¿Por dónde cruzaron los primeros pobladores según Alex Hrdlička?",
+    options: ["Por el Canal de Panamá", "Por el Océano Atlántico", "Por el Estrecho de Bering", "Por el Río Amazonas"],
+    correct: 2
+  },
+  {
+    q: "Según la Teoría Asiática, ¿de qué continente partieron los primeros pobladores?",
+    options: ["Asia", "África", "Oceanía", "Europa"],
+    correct: 0
+  },
+  {
+    q: "Además de los asiáticos, ¿qué otros pueblos menciona Paul Rivet que llegaron a América?",
+    options: ["Egipcios y romanos", "Australianos y melanesios/polinesios", "Vikingos y fenicios", "Chinos y japoneses únicamente"],
+    correct: 1
+  },
+  {
+    q: "¿Quién propuso la Teoría Autoctonista?",
+    options: ["Alex Hrdlička", "Paul Rivet", "Florentino Ameghino", "Antonio Méndez Correa"],
+    correct: 2
+  },
+  {
+    q: "¿Qué plantea la Teoría Autoctonista?",
+    options: ["Que el hombre americano se originó en la propia América", "Que todos vinieron de Asia", "Que llegaron en barcos vikingos", "Que llegaron desde la Antártida"],
+    correct: 0
+  },
+  {
+    q: "¿Quién propuso la Teoría Australiana o Antártica?",
+    options: ["Florentino Ameghino", "Antonio Méndez Correa", "Paul Rivet", "Alex Hrdlička"],
+    correct: 1
+  },
+  {
+    q: "¿Qué ruta plantea la Teoría Australiana?",
+    options: ["Desde Europa por el Atlántico", "Desde Asia por el Pacífico", "Desde Australia, cruzando la Antártida, hasta Tierra del Fuego", "Desde África bordeando el continente"],
+    correct: 2
+  }
+];
+
+const STORAGE_KEY = "poblamiento_america_best_score";
+let order = [];
+let current = 0;
+let score = 0;
+let answered = false;
+let shuffledOptionsPerQ = [];
+
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i = a.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function getBestScore(){
+  try{
+    const v = window.localStorage.getItem(STORAGE_KEY);
+    return v ? parseInt(v, 10) : null;
+  }catch(e){ return null; }
+}
+function setBestScore(v){
+  try{ window.localStorage.setItem(STORAGE_KEY, String(v)); }catch(e){}
+}
+
+function showBestScoreOnStart(){
+  const best = getBestScore();
+  const box = document.getElementById("best-score-box");
+  if(best !== null){
+    box.textContent = "🏆 Tu mejor puntaje: " + best + " / " + QUESTIONS.length;
+    box.classList.remove("hidden");
+  } else {
+    box.classList.add("hidden");
+  }
+}
+
+function startQuiz(){
+  order = shuffle(QUESTIONS.map((_, i) => i));
+  current = 0;
+  score = 0;
+  shuffledOptionsPerQ = order.map(qi => {
+    const q = QUESTIONS[qi];
+    const idxs = shuffle(q.options.map((_, i) => i));
+    return idxs;
+  });
+  document.getElementById("screen-start").classList.add("hidden");
+  document.getElementById("screen-result").classList.add("hidden");
+  document.getElementById("screen-quiz").classList.remove("hidden");
+  renderQuestion();
+}
+
+function renderQuestion(){
+  answered = false;
+  const qIndex = order[current];
+  const q = QUESTIONS[qIndex];
+  const optOrder = shuffledOptionsPerQ[current];
+
+  document.getElementById("q-counter").textContent = "Pregunta " + (current + 1) + " de " + QUESTIONS.length;
+  document.getElementById("progress-bar").style.width = (current / QUESTIONS.length * 100) + "%";
+  document.getElementById("question-text").textContent = q.q;
+  document.getElementById("feedback").textContent = "";
+  document.getElementById("feedback").className = "";
+  document.getElementById("next-btn").style.display = "none";
+
+  const container = document.getElementById("options-container");
+  container.innerHTML = "";
+  optOrder.forEach(origIdx => {
+    const btn = document.createElement("button");
+    btn.className = "option";
+    btn.textContent = q.options[origIdx];
+    btn.onclick = () => selectAnswer(origIdx, q.correct, btn);
+    container.appendChild(btn);
+  });
+}
+
+function selectAnswer(chosenIdx, correctIdx, btnEl){
+  if(answered) return;
+  answered = true;
+  const buttons = document.querySelectorAll(".option");
+  buttons.forEach(b => b.disabled = true);
+
+  const feedback = document.getElementById("feedback");
+  if(chosenIdx === correctIdx){
+    score++;
+    btnEl.classList.add("correct");
+    feedback.textContent = "✅ ¡Correcto!";
+    feedback.className = "ok";
+  } else {
+    btnEl.classList.add("incorrect");
+    feedback.textContent = "❌ Casi... la respuesta correcta era otra.";
+    feedback.className = "bad";
+    buttons.forEach(b => {
+      if(b.textContent === QUESTIONS[order[current]].options[correctIdx]){
+        b.classList.add("correct");
+      }
+    });
+  }
+  document.getElementById("next-btn").style.display = "inline-block";
+}
+
+function nextQuestion(){
+  current++;
+  if(current < QUESTIONS.length){
+    renderQuestion();
+  } else {
+    showResult();
+  }
+}
+
+function showResult(){
+  document.getElementById("progress-bar").style.width = "100%";
+  document.getElementById("screen-quiz").classList.add("hidden");
+  document.getElementById("screen-result").classList.remove("hidden");
+
+  document.getElementById("result-score").textContent = score + " / " + QUESTIONS.length;
+
+  let emoji, msg;
+  const pct = score / QUESTIONS.length;
+  if(pct === 1){ emoji = "🏆"; msg = "¡Increíble! Eres un experto en el poblamiento de América."; }
+  else if(pct >= 0.8){ emoji = "🎉"; msg = "¡Muy bien hecho! Dominas casi todo el tema."; }
+  else if(pct >= 0.5){ emoji = "🙂"; msg = "¡Buen trabajo! Repasa un poco más y lo lograrás."; }
+  else{ emoji = "💪"; msg = "¡Sigue practicando! Vuelve a intentarlo."; }
+
+  document.getElementById("result-emoji").textContent = emoji;
+  document.getElementById("result-msg").textContent = msg;
+
+  const best = getBestScore();
+  const newBestEl = document.getElementById("new-best");
+  if(best === null || score > best){
+    setBestScore(score);
+    newBestEl.textContent = "🌟 ¡Nuevo mejor puntaje guardado en este dispositivo!";
+  } else {
+    newBestEl.textContent = "Tu mejor puntaje sigue siendo " + best + " / " + QUESTIONS.length + ".";
+  }
+}
+
+showBestScoreOnStart();
+</script>
+</body>
+</html>
